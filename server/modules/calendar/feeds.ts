@@ -12,6 +12,7 @@
  * surface, no retries, no crash.
  */
 
+import { calendarLocalOnly } from '../../lib/calendar-local.ts';
 import type { DB } from '../../db.ts';
 import { guestVisible, maskGuest, nameFor } from '../../lib/guests.ts';
 import { getUser } from '../../actor.ts';
@@ -48,6 +49,7 @@ export type FeedConfig = {
 const DEFAULT_WORK_USERNAME = 'alex';
 
 function envValue(name: string): string | null {
+  if (calendarLocalOnly() && name.startsWith('BURROW_CAL_')) return null;
   const raw = process.env[name];
   if (typeof raw !== 'string') return null;
   const value = raw.trim();
@@ -320,6 +322,21 @@ export function viewFeed(db: DB, row: FeedRow, at: number): CalendarFeed {
 export function viewFeeds(db: DB, at: number): CalendarFeed[] {
   const rows = new Map(feedRows(db).map((row) => [row.id, row]));
   return FEED_IDS.map((id) => {
+    // Strictly local (`lib/calendar-local.ts`): the family calendar IS this database, so it is always
+    // connected and always current. The work feed, which only ever mirrored Google, stays not connected.
+    if (calendarLocalOnly() && id === 'family') {
+      const config = feedConfig(id);
+      return {
+        id,
+        label: labelFor(db, config),
+        person: boundPerson(db, config),
+        state: 'connected' as const,
+        account_email: null,
+        last_synced_at: new Date(at).toISOString(),
+        last_error: null,
+        stale: false,
+      };
+    }
     const row = rows.get(id);
     if (row) return viewFeed(db, row, at);
     const config = feedConfig(id);

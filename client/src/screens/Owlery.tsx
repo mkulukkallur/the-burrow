@@ -1975,7 +1975,7 @@ function ComposeView({
           ) : null}
 
           <p className="ow-disclosure">
-            <b>Mommy and Daddy can read the post.</b>{' '}
+            <b>Amma and Acha can read the post.</b>{' '}
             That is the house rule, said out loud — the owls keep everything else to themselves.
           </p>
           {notice ? <p className="ow-error" aria-live="polite">{notice}</p> : null}
@@ -2171,7 +2171,7 @@ function ChestView({
   const filters = [
     { value: '', label: 'All' },
     ...senders.map((person) => ({ value: person.id, label: `From ${person.name}` })),
-    { value: 'grownups', label: 'From Mommy & Daddy' },
+    { value: 'grownups', label: 'From Amma & Acha' },
     { value: 'sent', label: 'You sent' },
   ];
   const total = allLetters?.length ?? 0;

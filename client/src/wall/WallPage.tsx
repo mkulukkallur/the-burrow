@@ -53,7 +53,12 @@ function writeReloadedFor(attempt: string): void {
 
 /** The stage's scale: the 1920 by 1080 board fitted to the window from its centre, as the mockup's #stage is. */
 function stageScale(): number {
-  return Math.min(window.innerWidth / WALL_W, window.innerHeight / WALL_H) || 1;
+  // The visual viewport is what a tablet browser (Fire/Silk, iPad Safari) actually shows once its toolbars
+  // take their share; innerWidth/innerHeight can lag behind it after a rotation or a toolbar hiding.
+  const vv = window.visualViewport;
+  const width = Math.min(window.innerWidth, vv?.width ?? Infinity, document.documentElement.clientWidth || Infinity);
+  const height = Math.min(window.innerHeight, vv?.height ?? Infinity, document.documentElement.clientHeight || Infinity);
+  return Math.min(width / WALL_W, height / WALL_H) || 1;
 }
 
 /**
@@ -252,9 +257,19 @@ function WallStage() {
   useWallDocument();
   useLayoutEffect(() => {
     const fit = () => setScale(stageScale());
+    // Android tablets report the new size a moment after a rotation, so fit again once it has settled.
+    let later = 0;
+    const refit = () => { fit(); window.clearTimeout(later); later = window.setTimeout(fit, 350); };
     fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    window.addEventListener('resize', refit);
+    window.addEventListener('orientationchange', refit);
+    window.visualViewport?.addEventListener('resize', refit);
+    return () => {
+      window.clearTimeout(later);
+      window.removeEventListener('resize', refit);
+      window.removeEventListener('orientationchange', refit);
+      window.visualViewport?.removeEventListener('resize', refit);
+    };
   }, []);
 
   useEffect(() => {

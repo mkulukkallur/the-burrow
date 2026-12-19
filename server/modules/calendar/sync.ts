@@ -12,6 +12,7 @@
  * forgets is a mirror that grows without limit.
  */
 
+import { calendarLocalOnly } from '../../lib/calendar-local.ts';
 import type { DB } from '../../db.ts';
 import {
   anyConfigured,
@@ -434,7 +435,7 @@ export function dormantReason(): string | null {
 export function startCalendar(db: DB): void {
   seedFeeds(db, Date.now());
 
-  const dormant = dormantReason();
+  const dormant = calendarLocalOnly() ? 'it is strictly local (BURROW_CALENDAR_LOCAL_ONLY=1); events live only in this database' : dormantReason();
   if (dormant) {
     console.log(`The Calendar is dormant: ${dormant}`);
     return;

@@ -1,0 +1,13 @@
+{
+  "name": "The Burrow",
+  "short_name": "Burrow",
+  "start_url": "/panel",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d3b39",
+  "theme_color": "#0d3b39",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

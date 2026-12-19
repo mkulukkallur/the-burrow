@@ -48,6 +48,43 @@ export function TasksFamilyView({ family, go, onEdit }: { family: TasksFamilyPay
     <div className="tasks-family-cards">{family.lists.map(girl => <FamilyCard key={girl.id} girl={girl} go={go} onEdit={onEdit}/>)}</div>
   </section>;
 }
+type PinPerson = { id: string; name: string; glyph: string; parent: boolean; pin_set: boolean };
+/** Wall PINs: a parent sets each person's four-digit PIN for adding events, tasks and the shop at the kitchen wall. */
+export function WallPins({ request }: { request: TaskTransport }) {
+  const [people, setPeople] = useState<PinPerson[] | null>(null), [problem, setProblem] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({}), [busy, setBusy] = useState(''), [saved, setSaved] = useState('');
+  const load = useCallback(() => request<{ people: PinPerson[] }>('/pins').then(value => { setPeople(value.people); setProblem(''); }, (error: unknown) => setProblem(error instanceof Error ? error.message : 'The wall PINs could not be opened.')), [request]);
+  useEffect(() => { void load(); }, [load]);
+  const save = async (who: PinPerson) => {
+    const pin = drafts[who.id] ?? '';
+    if (!/^\d{4}$/.test(pin)) { setProblem('A PIN is four digits.'); return; }
+    setBusy(who.id); setProblem(''); setSaved('');
+    try {
+      await request(`/people/${encodeURIComponent(who.id)}/pin`, 'POST', { pin });
+      setDrafts(current => ({ ...current, [who.id]: '' }));
+      setSaved(`${who.name}’s PIN is saved.`);
+      await load();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The PIN could not be saved.');
+    } finally { setBusy(''); }
+  };
+  return <section className="card tasks-pins" aria-labelledby="tasks-pins-title">
+    <h2 id="tasks-pins-title">Wall PINs</h2>
+    <p className="tasks-pins-help">Each person taps their four-digit PIN on the kitchen wall to add or change events and open their tasks. Every PIN must be different.</p>
+    {problem ? <p className="tasks-pins-problem" role="alert">{problem}</p> : null}
+    {saved ? <p className="tasks-pins-saved" role="status">{saved}</p> : null}
+    {people ? <ul className="tasks-pins-list">{people.map(who => <li key={who.id} className="tasks-pins-row">
+      <span className="tasks-pins-who"><span aria-hidden="true">{who.glyph}</span> <b>{who.name}</b>{who.parent ? <small> · parent</small> : null}</span>
+      <span className="tasks-pins-state">{who.pin_set ? '✓ PIN set' : 'No PIN yet'}</span>
+      <form className="tasks-pins-form" onSubmit={event => { event.preventDefault(); void save(who); }}>
+        <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{4}" maxLength={4} placeholder="••••"
+          aria-label={`New PIN for ${who.name}`} value={drafts[who.id] ?? ''}
+          onChange={event => { const value = event.currentTarget.value.replace(/\D/g, '').slice(0, 4); setDrafts(current => ({ ...current, [who.id]: value })); }} />
+        <button type="submit" className="btn" disabled={busy !== '' || (drafts[who.id] ?? '').length !== 4}>{busy === who.id ? 'Saving…' : who.pin_set ? 'Change' : 'Set PIN'}</button>
+      </form>
+    </li>)}</ul> : problem ? null : <p role="status">Opening the wall PINs…</p>}
+  </section>;
+}
 export function TasksFamily({ go, request = api.tasksRequest }: { go: (href: string) => void; request?: TaskTransport }) {
   const [family, setFamily] = useState<TasksFamilyPayload | null>(null), [problem, setProblem] = useState('');
   const [editing,setEditing] = useState<{person:FamilyGirl;taskId:string}|null>(null);
@@ -74,6 +111,7 @@ export function TasksFamily({ go, request = api.tasksRequest }: { go: (href: str
       <button className="btn tasks-ground-button tasks-back" onClick={() => back('/tasks', go)}>‹ Back to Tasks</button>
       {problem ? <p className="tasks-message" role="alert">{problem}</p> : null}
       {family ? <TasksFamilyView family={family} go={go} onEdit={(person,taskId,row)=>{opener.current={row,header:row.closest('article')?.querySelector<HTMLElement>('.tasks-family-person')??null,taskId};setEditing({person,taskId});}}/> : problem ? null : <p role="status">Opening the family lists…</p>}
+      <WallPins request={request}/>
     </div>
     {editing?<TaskFamilyDialog key={`${editing.person.id}:${editing.taskId}`} person={editing.person} taskId={editing.taskId} request={request} onChange={load} onClose={()=>setEditing(null)}/>:null}
   </div>;

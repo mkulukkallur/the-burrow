@@ -21,6 +21,8 @@
  * `test/calendar-readonly.test.ts` re-probes all three against the real files.
  */
 
+import { calendarLocalOnly } from '../../lib/calendar-local.ts';
+
 export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 export const EVENTS_URL = `${CALENDAR_API}/calendars`;
@@ -57,7 +59,12 @@ export type CalendarFetch = (
   init?: RequestInit,
 ) => Promise<Response>;
 
-const defaultCalendarFetch: CalendarFetch = globalThis.fetch.bind(globalThis);
+const networkFetch: CalendarFetch = globalThis.fetch.bind(globalThis);
+/** The real transport, refused outright when the calendar is strictly local (`lib/calendar-local.ts`). */
+const defaultCalendarFetch: CalendarFetch = (input, init) =>
+  calendarLocalOnly()
+    ? Promise.reject(new Error('The Calendar is strictly local (BURROW_CALENDAR_LOCAL_ONLY=1): Google is never contacted'))
+    : networkFetch(input, init);
 let calendarFetch: CalendarFetch = defaultCalendarFetch;
 
 /** Tests hand in fixtures here; nothing in the suite ever reaches the network. */

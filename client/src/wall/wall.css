@@ -28,6 +28,10 @@ html.wall-doc body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  /* Android tablet browsers (Amazon Silk's default "desktop" mode) inflate text they judge too small,
+     which breaks the fixed 1920x1080 stage. The stage is scaled as a whole, so no text is ever boosted. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 html.wall-doc #root { height: 100%; overflow: hidden; }
 

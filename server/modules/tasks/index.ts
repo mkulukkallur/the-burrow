@@ -213,6 +213,14 @@ const routes: BurrowModule['routes'] = [
       return koinStory(ctx.db, viewer(ctx, ctx.url.searchParams.get('user')), before === null ? null : Number(before));
     } },
   { method: 'GET', path: '/family', scope: 'tasks:read', admin: true, handler: familyPayload },
+  // The parents' Wall PINs list: who has a PIN, never the PIN itself.
+  { method: 'GET', path: '/pins', scope: 'tasks:read', admin: true, handler: (ctx) => {
+      const keeper = parent(ctx);
+      return { people: namePeople(ctx.db, family(ctx.db), keeper).map(({ id, name, glyph, role }) => ({
+        id, name, glyph, parent: role === 'admin',
+        pin_set: !!ctx.db.query('SELECT 1 FROM tasks_pins WHERE user_id=?').get(id),
+      })) };
+    } },
   { method: 'GET', path: '/record', scope: 'tasks:read', admin: true, handler: recordPayload },
   { method: 'POST', path: '/tasks', scope: 'tasks:write', admin: true, handler: async (ctx) => {
       parent(ctx);

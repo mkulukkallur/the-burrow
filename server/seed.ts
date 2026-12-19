@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { setPin } from './modules/tasks/pin.ts';
+import { audit } from './audit.ts';
 import { dirname, join, resolve } from 'node:path';
 import { openDb, defaultDbPath, type DB } from './db.ts';
 import { allMigrations } from './modules/index.ts';
@@ -68,6 +70,8 @@ export type SeedUser = {
   called?: string;
   pin?: string;
   earnsKoin?: boolean;
+  /** false: this person has no password and cannot sign in to the portal (wall PINs still work). Default true. */
+  signIn?: boolean;
 };
 
 export type FamilyConfig = {
@@ -110,6 +114,7 @@ export function readFamilyConfig(configPath = resolveFamilyConfigPath()): Family
         ...(m.called ? { called: m.called } : {}),
         ...(m.pin ? { pin: m.pin } : {}),
         ...(m.earnsKoin !== undefined ? { earnsKoin: m.earnsKoin } : {}),
+        ...(m.signIn === false ? { signIn: false } : {}),
       };
     }),
     zones: raw.zones ?? [],
@@ -336,6 +341,8 @@ export async function issueSecrets(db: DB): Promise<string[]> {
   const members = readFamilyConfig().members;
   const lines: string[] = [];
   for (const u of members) {
+    // A person who does not sign in gets no password at all: a NULL secret never verifies.
+    if (u.signIn === false) continue;
     const id = userId(u.name);
     const row = db
       .query<{ secret_hash: string | null }, [string]>('SELECT secret_hash FROM users WHERE id = ?')
@@ -369,6 +376,33 @@ if (import.meta.main) {
     }
     await setSecret(db, row.id, value);
     console.log(`Set a new secret for ${row.name}.`);
+    process.exit(0);
+  }
+
+  // A wall PIN (four digits, different for each person). The app has no screen for this, so it is set here.
+  const setPinFlag = process.argv.indexOf('--set-pin');
+  if (setPinFlag !== -1) {
+    const slug = process.argv[setPinFlag + 1];
+    const value = process.argv[setPinFlag + 2];
+    if (!slug || !value) {
+      console.error('usage: bun server/seed.ts --set-pin <name> <4-digit pin>');
+      process.exit(1);
+    }
+    const row = db
+      .query<{ id: string; name: string }, [string]>('SELECT id, name FROM users WHERE slug = ?')
+      .get(slugify(slug));
+    if (!row) {
+      console.error(`no one called "${slug}" lives here`);
+      process.exit(1);
+    }
+    try {
+      await setPin(db, row.id, value);
+    } catch (error) {
+      console.error((error as Error).message);
+      process.exit(1);
+    }
+    audit(db, { kind: 'anon', scopes: [] }, 'tasks.pin.set', row.id, { via: 'console' });
+    console.log(`Set a wall PIN for ${row.name}.`);
     process.exit(0);
   }
 

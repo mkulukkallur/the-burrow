@@ -122,6 +122,9 @@ function validateSingleFamilyFile(familyPath: string, labelName: string): Verify
         issues.push({ check: 'family', message: `${label}: "pin" must be a 4-digit string when provided` });
       }
     }
+    if (member?.signIn !== undefined && typeof member.signIn !== 'boolean') {
+      issues.push({ check: 'family', message: `${label}: "signIn" must be true or false when provided` });
+    }
   });
 
   return issues;

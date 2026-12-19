@@ -11,6 +11,7 @@
  * via and the outcome only: never a title, a day or a time.
  */
 
+import { calendarLocalOnly } from '../../../lib/calendar-local.ts';
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Actor } from '../../../auth.ts';
 import { audit } from '../../../audit.ts';
@@ -41,6 +42,7 @@ const GOOGLE_CAL_ENV = [
 ] as const;
 
 export function hasGoogleCalendarCredentials(db?: DB): boolean {
+  if (calendarLocalOnly()) return false;
   if (GOOGLE_CAL_ENV.some((name) => Boolean(process.env[name]?.trim()))) return true;
   if (db) {
     try {

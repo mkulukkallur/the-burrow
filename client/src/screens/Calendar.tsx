@@ -361,7 +361,10 @@ export function DayCell({
 }
 
 export function CalendarLegend({ feeds }: { feeds: CalendarFeed[] }) {
-  const rows: CalendarFeedId[] = ['family', 'work'];
+  // A feed that was never wired (the work mirror, in a strictly local house) is left off once another is live.
+  const anyLive = feeds.some((feed) => feed.state !== 'not_connected');
+  const rows = (['family', 'work'] as CalendarFeedId[]).filter((id) =>
+    !anyLive || feeds.some((feed) => feed.id === id && feed.state !== 'not_connected'));
   return (
     <ul className="cal-legend">
       {rows.map((id) => {

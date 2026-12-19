@@ -1119,7 +1119,7 @@ export function PersonFields({
             <input
               value={value.called}
               maxLength={24}
-              placeholder="Daddy, Mommy"
+              placeholder="Acha, Amma"
               onChange={(event) => onChange('called', event.currentTarget.value)}
             />
           </Field>
